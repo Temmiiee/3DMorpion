@@ -25,7 +25,7 @@ Faites glisser le **Cube 3D** à la souris ou au doigt pour le tourner, ou utili
 
 Les boutons **Niveau 1** à **Niveau 3** placent aussi le focus sur l’étage choisi dans les deux vues.
 
-Contre l’ordinateur, **Facile** joue au hasard, **Intermédiaire** réagit aux menaces immédiates et **Difficile** anticipe plusieurs coups.
+Contre l’ordinateur, **Facile** joue au hasard, **Intermédiaire** réagit aux menaces immédiates et **Difficile** anticipe plusieurs coups. En Classique, Intermédiaire et Difficile jouent une victoire immédiate ou bloquent une menace immédiate quand c’est possible. En Misère, ils évitent de compléter leur propre ligne tant qu’un autre coup est disponible.
 
 Les cases indiquent leur niveau, leur ligne, leur colonne et leur contenu. Les tours, les derniers coups et le résultat sont annoncés aux lecteurs d’écran.
 

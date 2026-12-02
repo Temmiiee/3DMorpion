@@ -60,40 +60,47 @@ export function play(game, cell) {
   }
 }
 
-export function chooseBotMove(game, random = Math.random, difficulty = 'tactical') {
-  if (game.result) return undefined
-  if (difficulty === 'easy') {
-    const free = game.board.flatMap((owner, index) => owner === null ? [index] : [])
-    return free[Math.floor(random() * free.length)]
-  }
-  if (difficulty === 'advanced') return chooseAdvancedMove(game, random)
-
-  const candidates = []
-  let best = -Infinity
-  for (const [index, owner] of game.board.entries()) {
-    if (owner !== null) continue
-    const next = play(game, index)
-    let score = 0
-    if (next.result === game.turn) score = 100
-    else if (next.result === other(game.turn)) score = -100
-    else if (!next.result) {
-      // Prefer positions that give the opponent fewer immediate wins.
-      const replies = next.board.reduce((count, cell, reply) =>
-        count + Number(cell === null && play(next, reply).result === next.turn), 0)
-      score = -replies
-    }
-    if (score > best) {
-      best = score
-      candidates.length = 0
-    }
-    if (score === best) candidates.push(index)
-  }
-  return candidates[Math.floor(random() * candidates.length)]
+function completesLine(board, index, mark) {
+  return linesByCell[index].some(line => line.every(cell => cell === index || board[cell] === mark))
 }
 
+export function chooseBotMove(game, random = Math.random, difficulty = 'tactical') {
+  if (game.result) return undefined
+  const free = game.board.flatMap((owner, index) => owner === null ? [index] : [])
+  if (difficulty === 'easy' || free.length === 0) return free[Math.floor(random() * free.length)]
+
+  const { board, turn, rule } = game
+  const opponent = other(turn)
+  const completing = free.filter(index => completesLine(board, index, turn))
+  let candidates = free
+
+  if (rule === 'normal') {
+    if (completing.length > 0) return completing[Math.floor(random() * completing.length)]
+    const threats = free.filter(index => completesLine(board, index, opponent))
+    // In a fork all replies lose immediately. Still take away one of the winning squares.
+    if (threats.length > 0) candidates = threats
+  } else {
+    const safe = free.filter(index => !completing.includes(index))
+    if (safe.length > 0) candidates = safe
+  }
+
+  if (difficulty === 'advanced') return chooseAdvancedMove(game, candidates, random)
+  let best = -Infinity
+  let choices = []
+  for (const index of candidates) {
+    // In misère, occupy a safe square for the opponent to leave their losing squares open.
+    const score = rule === 'misere' ? Number(!completesLine(board, index, opponent)) : 0
+    if (score > best) {
+      best = score
+      choices = []
+    }
+    if (score === best) choices.push(index)
+  }
+  return choices[Math.floor(random() * choices.length)]
+}
 
 // Search on a private board copy. Terminal outcomes outweigh every line heuristic.
-function chooseAdvancedMove(game, random) {
+function chooseAdvancedMove(game, allowed, random) {
   const misere = game.rule === 'misere'
   const board = [...game.board]
   const candidates = []
@@ -102,7 +109,7 @@ function chooseAdvancedMove(game, random) {
   function outcome(turn, cell, depth, remaining, alpha, beta) {
     board[cell] = turn
     let score
-    if (linesByCell[cell].some(line => line.every(index => board[index] === turn))) {
+    if (completesLine(board, cell, turn)) {
       score = (misere ? -1 : 1) * (1000 + depth)
     } else if (remaining === 1) {
       score = 0
@@ -116,6 +123,9 @@ function chooseAdvancedMove(game, random) {
   function search(turn, depth, remaining, alpha, beta) {
     if (depth === 0) {
       const opponent = other(turn)
+      const free = board.flatMap((mark, index) => mark === null ? [index] : [])
+      if (!misere && free.some(index => completesLine(board, index, turn))) return 1000
+      if (misere && free.every(index => completesLine(board, index, turn))) return -1000
       let score = 0
       for (const [a, b, c] of LINES) {
         const marks = [board[a], board[b], board[c]]
@@ -139,8 +149,7 @@ function chooseAdvancedMove(game, random) {
 
   const remaining = CELL_COUNT - game.moves
   const depth = remaining <= 8 ? Math.min(remaining, 6) : 3
-  for (let cell = 0; cell < CELL_COUNT; cell++) {
-    if (board[cell] !== null) continue
+  for (const cell of allowed) {
     const score = outcome(game.turn, cell, depth, remaining, -Infinity, Infinity)
     if (score > best) {
       best = score

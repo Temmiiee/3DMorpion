@@ -20,7 +20,7 @@ function project(index, reversed) {
     : [75 + x + .23 * y, base + .25 * x]
 }
 
-export default function Board({ game, cube, camera, onCameraChange, reversed, locked, selected, onSelect, onCancel }) {
+export default function Board({ game, cube, camera, onCameraChange, reversed, locked, selected, onSelect }) {
   const cells = useRef([])
   const [tabCell, setTabCell] = useState(18)
   const pendingFocus = useRef(null)
@@ -46,9 +46,8 @@ export default function Board({ game, cube, camera, onCameraChange, reversed, lo
   }
 
   function moveFocus(event, index) {
-    if (event.key === 'Escape' && selected !== null) {
+    if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault()
-      onCancel()
       return
     }
     const offset = navigation[event.key]

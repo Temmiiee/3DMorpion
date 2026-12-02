@@ -46,7 +46,7 @@ export default function Cube({ game, project, camera, onCameraChange, level, ali
 
   function beginDrag(event) {
     if (!event.isPrimary || event.button !== 0) return
-    pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, camera, moved: false }
+    pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, camera, moved: false, cell: event.target.closest('[data-cell]')?.dataset.cell }
   }
 
   function moveDrag(event) {
@@ -74,7 +74,7 @@ export default function Cube({ game, project, camera, onCameraChange, level, ali
 
   function selectFace(event, index) {
     const start = pointer.current
-    if (event.isPrimary && start?.id === event.pointerId && !start.moved && !locked && game.board[index] === null) {
+    if (event.isPrimary && start?.id === event.pointerId && !start.moved && start.cell === String(index) && !locked && game.board[index] === null) {
       onSelect(index)
     }
   }
@@ -95,7 +95,8 @@ export default function Cube({ game, project, camera, onCameraChange, level, ali
         {grid.map(([a, b], index) => {
           const fixed = a.filter((value, axis) => value === b[axis])
           const outer = fixed.every(value => value === 0 || value === SIZE)
-          return <polyline key={index} className={outer ? 'cube-edge' : undefined}
+          const active = a[1] === level + 1 && b[1] === level + 1
+          return <polyline key={index} className={active ? 'cube-level-edge' : outer ? 'cube-edge' : undefined}
             points={pointsString([project(a), project(b)])} />
         })}
       </g>

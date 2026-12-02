@@ -66,3 +66,12 @@ test('difficulty changes bot decisions and preserves the source board', () => {
   assert.equal(board[2], null)
   assert.equal(chooseBotMove({ ...position, result: 'draw' }, () => 0, 'easy'), undefined)
 })
+
+test('difficult blocks a single threat and removes one winning square in a fork', () => {
+  const opening = [6, 26].reduce(play, startGame(settings, 'X'))
+  const fork = [23, 4].reduce(play, opening)
+  for (const random of [() => 0, () => .999]) {
+    assert.equal(chooseBotMove(opening, random, 'advanced'), 0)
+    assert.ok([0, 22].includes(chooseBotMove(fork, random, 'advanced')))
+  }
+})

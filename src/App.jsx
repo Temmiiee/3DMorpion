@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Board from './Board.jsx'
 import { INITIAL_CAMERA } from './cubeProjection.js'
 import { chooseBotMove, other, play, positionName, startGame } from './game.js'
@@ -14,8 +14,8 @@ export default function App() {
   const [cube, setCube] = useState(true)
   const [camera, setCamera] = useState(INITIAL_CAMERA)
   const [reversed, setReversed] = useState(false)
-  const [showOpening, setShowOpening] = useState(true)
-  const playButton = useRef(null)
+  const turnStatus = useRef(null)
+  const focusNewRound = useRef(false)
   const botTurn = game.opponent === 'bot' && game.turn !== game.human && !game.result
 
   useEffect(() => {
@@ -27,22 +27,27 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [game, botTurn])
 
+  useLayoutEffect(() => {
+    if (!focusNewRound.current) return
+    focusNewRound.current = false
+    turnStatus.current?.focus()
+  }, [game.round])
+
   function startRound(event) {
     event.preventDefault()
     const result = toss()
     const human = settings.opponent === 'bot' && settings.human === 'random' ? toss() : settings.human
     const sameSeries = game.rule === settings.rule && game.opponent === settings.opponent
       && (settings.opponent === 'local' || (game.human === human && game.difficulty === settings.difficulty))
+    focusNewRound.current = true
     setGame(startGame({ ...settings, human }, result, sameSeries ? game.scores : undefined, game.round + 1))
     setSelected(null)
-    setShowOpening(true)
   }
 
   function confirm() {
     if (selected === null || botTurn || game.result) return
     setGame(current => current === game ? play(current, selected) : current)
     setSelected(null)
-    setShowOpening(false)
   }
 
   function select(index) {
@@ -70,7 +75,12 @@ export default function App() {
         </div>
       </header>
       <main className="shell layout" id="jeu" tabIndex={-1}>
-        <section className="panel board-panel" aria-labelledby="board-title">
+        <section className="panel board-panel" aria-labelledby="board-title" onKeyDown={event => {
+          if (event.key === 'Escape' && selected !== null) {
+            event.preventDefault()
+            setSelected(null)
+          }
+        }}>
           <div className="board-head">
             <div><h2 id="board-title">Plateau de jeu</h2><p className="mono">3 × 3 × 3 <span aria-hidden="true">/</span> {game.moves} sur 27 cases</p></div>
             <div className="views" role="group" aria-label="Vue du plateau">
@@ -78,30 +88,37 @@ export default function App() {
               <button type="button" aria-pressed={!cube} onClick={() => setCube(false)}>Étages</button>
             </div>
           </div>
-          <div className={`turn${game.result ? ' turn-finished' : ''}`} role="status" aria-atomic="true">
+          <div className={`turn${game.result ? ' turn-finished' : ''}`} role="status" aria-atomic="true" tabIndex={-1} ref={turnStatus}>
             <strong>{status}</strong>
             {game.lines.length > 0 && <p>{game.rule === 'misere' ? `${player(game.turn)} a formé` : 'Coup final avec'} {game.lines.length} {game.lines.length === 1 ? 'alignement' : 'alignements'}.</p>}
             {game.last !== null && <p>Dernier coup · {game.board[game.last]}, {positionName(game.last)}.</p>}
-            {showOpening && <p>Tirage · {game.toss} remporte le tirage. {game.center} occupe le centre, {other(game.center)} joue en premier.</p>}
+            {game.last === null && <p>Tirage · {game.toss} remporte le tirage. {game.center} occupe le centre, {other(game.center)} joue en premier.</p>}
           </div>
+          {game.lines.length > 0 && <details className="result-lines">
+            <summary>Coordonnées des alignements</summary>
+            <ul>{game.lines.map(line => <li key={line.join('-')}>
+              {line.map(positionName).join(' → ')}
+            </li>)}</ul>
+          </details>}
+          <p className="board-instructions">
+            {cube ? 'Glissez pour tourner le cube. Choisissez un niveau, puis une face.' : 'Choisissez une case sur l’un des trois niveaux.'}
+            {' '}Activez deux fois la même case ou utilisez « Valider le coup ».
+          </p>
           <Board game={game} cube={cube} camera={camera} onCameraChange={setCamera} reversed={reversed} locked={botTurn || Boolean(game.result)}
-            selected={selected} onSelect={select} onCancel={() => setSelected(null)} />
+            selected={selected} onSelect={select} />
           <div className="board-actions">
             <button type="button" className="secondary" onClick={() => {
               if (cube) setCamera(current => ({ ...current, yaw: current.yaw + Math.PI / 2 }))
               else setReversed(value => !value)
             }}>Pivoter la vue</button>
-            <button type="button" className="primary" ref={playButton} aria-disabled={selected === null} onClick={confirm}>Valider le coup</button>
-            {selected !== null && <button type="button" className="secondary" onClick={() => {
-              setSelected(null)
-              playButton.current?.focus()
-            }}>Annuler</button>}
+            <button type="button" className="primary" aria-disabled={selected === null} onClick={confirm}>Valider le coup</button>
+            <button type="button" className="secondary" aria-disabled={selected === null}
+              onClick={() => setSelected(null)}>Annuler</button>
           </div>
-          <p className="board-note" role="status">{selected !== null
-            ? `Case choisie · ${positionName(selected)}.`
-            : cube ? 'Faites glisser le cube pour le tourner. Choisissez un niveau, cliquez sur une face et validez.' : 'Sélectionnez une case, puis validez. Une seconde activation de la case valide aussi.'}</p>
+          <p className="board-note" role="status" aria-atomic="true">{selected !== null
+            ? `Case choisie · ${positionName(selected)}.` : ''}</p>
           <details className="keys"><summary>Jouer au clavier</summary>
-            <p>Tab rejoint le plateau. Les flèches changent de case. Pour changer de niveau, utilisez les boutons Niveau 1 à 3, Maj + ↑ / ↓ ou Page précédente / suivante. Entrée ou Espace sélectionne puis valide. Échap annule la sélection.</p>
+            <p>Tab rejoint le plateau. Les flèches suivent les lignes et les colonnes, même quand le cube pivote. Pour changer de niveau, utilisez les boutons Niveau 1 à 3, Maj + ↑ / ↓ ou Page précédente / suivante. Entrée ou Espace sélectionne puis valide. Échap annule la sélection.</p>
           </details>
         </section>
 

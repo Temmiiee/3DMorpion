@@ -306,3 +306,25 @@ h1 span { color: #83e9ff; }
   :focus-visible { outline-color: Highlight; }
   .primary { border-color: ButtonText; }
 }
+
+.board-instructions {
+  color: var(--muted);
+  padding: .65rem 1.2rem;
+  font-size: .9rem;
+  line-height: 1.5;
+}
+.board-note:empty { margin-block: 0; }
+.board-actions .secondary[aria-disabled=true] {
+  background: #1d2c3b;
+  color: #b0c3d4;
+}
+.cube-wire .cube-level-edge {
+  stroke: #b9eff7;
+  stroke-width: 1.45;
+  stroke-opacity: .8;
+}
+@media (forced-colors: active) {
+  .cube-wire .cube-level-edge { stroke: CanvasText; }
+}
+.result-lines { margin: .55rem 1.2rem 0; color: var(--muted); font-size: .9rem; }
+.result-lines ul { padding-inline-start: 1.3rem; line-height: 1.5; }
