@@ -1,6 +1,4 @@
 User-agent: *
 Allow: /
 
-# Sitemap
-Sitemap: https://morpion3d.com/sitemap.xml
-
+Sitemap: https://temmiiee.github.io/3DMorpion/sitemap.xml
