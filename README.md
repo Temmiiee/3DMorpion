@@ -1,68 +1,30 @@
-# 🌌 Retro-Futuristic 3D Morpion
+# Morpion 3D
 
-A visually stunning, neon-soaked 3D Tic-Tac-Toe game built with **React Three Fiber**. Experience the classic strategy game in a completely new dimension with glowing aesthetics, smooth animations, and deep strategy modes.
+Un morpion sur un cube de 27 cases, jouable à deux sur le même appareil ou contre l’ordinateur.
 
-[Play Here](https://3d-morpion.pages.dev/)
+[Jouer en ligne](https://3d-morpion.pages.dev/)
 
-## ✨ Features
+## Règles
 
--   **Interactive 3D Board**: Rotate the cube freely to find the perfect angle.
--   **Neon Aesthetic**: High-end bloom effects, glassmorphism UI, and deep space atmosphere.
--   **Game Modes**:
-    -   **Human vs Bot**: Test your skills against an AI opponent.
-    -   **Local Multiplayer**: Two players on the same screen (Pass & Play).
--   **Rule Variants**:
-    -   **Normal**: Align 3 to WIN.
-    -   **Misère**: Align 3 to LOSE (The ultimate strategy challenge).
--   **Accessibility**: Full keyboard navigation and screen reader support (Invisible Accessible Grid).
+- **Classique** : alignez trois de vos pions sur l’une des 49 lignes du cube.
+- **Misère** : le premier joueur qui aligne trois de ses pions perd.
+- Un tirage au sort attribue le centre au gagnant en Classique et à son adversaire en Misère. Le symbole absent du centre joue en premier.
+- Sélectionnez une case libre, puis utilisez **Valider le coup** ou activez de nouveau la même case.
 
-## 🛠️ Tech Stack
+Les boutons du plateau fonctionnent en vue Volume et À plat. Avec le clavier, utilisez Tab pour entrer dans le plateau, les flèches pour naviguer, Page précédente et Page suivante pour changer de niveau, et Entrée ou Espace pour jouer. Échap annule la sélection.
 
--   **Core**: React 18, Vite
--   **3D Engine**: Three.js, @react-three/fiber
--   **Helpers**: @react-three/drei
--   **Post-Processing**: @react-three/postprocessing (Bloom effects)
--   **Styling**: Vanilla CSS (Performance focused)
+## Développement
 
-## 🚀 Getting Started
+Node.js 20.19+ ou 22.12+.
 
-### Prerequisites
--   Node.js (v16+)
--   npm or yarn
+```sh
+npm ci
+npm run dev
+npm test
+npm run lint
+npm run build
+```
 
-### Installation
+Le projet utilise React, Vite et une projection CSS du plateau. Les règles et les décisions du bot sont indépendantes de l’interface dans `src/game.js`.
 
-1.  Clone the repository:
-    ```bash
-    git clone https://github.com/yourusername/3d-morpion.git
-    cd 3d-morpion
-    ```
-
-2.  Install dependencies:
-    ```bash
-    npm install
-    ```
-
-3.  Start the development server:
-    ```bash
-    npm run dev
-    ```
-
-4.  Open `http://localhost:5173` in your browser.
-
-## 🎮 How to Play
-
-1.  **Select Opponent**: Choose "Solo (vs Bot)" or "2 Players".
-2.  **Select Mode**:
-    -   **Normal**: Get 3 symbols in a row (axis or diagonal) to win.
-    -   **Misère**: Avoid getting 3 in a row!
-3.  **Coin Flip**: Randomly decides who starts (and who gets the center advantage in mid-game).
-4.  **Confirm Move**: Click a cube to select it, then click "VALIDER" to confirm.
-
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-## 📄 License
-
-This project is open source and available under the [MIT License](LICENSE).
+Inspiration : [Il n’existe qu’une seule partie de Morpion, par Hydrios](https://www.youtube.com/watch?v=mobgug1O-SU).

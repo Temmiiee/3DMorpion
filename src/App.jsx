@@ -1,314 +1,143 @@
-import React, { useState } from 'react';
-import { useGameLogic } from './hooks/useGameLogic';
-import CubeScene from './components/CubeScene';
-import Controls from './components/Controls';
-import ModeSelectionModal from './components/ModeSelectionModal';
-import CoinFlipModal from './components/CoinFlipModal';
-import VictoryModal from './components/VictoryModal';
-import './styles/index.css';
+import { useEffect, useRef, useState } from 'react'
+import Board from './Board.jsx'
+import { chooseBotMove, other, play, positionName, startGame } from './game.js'
 
-function App() {
-  const [gameMode, setGameMode] = useState(null); // null, 'normal', 'misere'
-  const [showModeSelection, setShowModeSelection] = useState(true);
-  const [showCoinFlip, setShowCoinFlip] = useState(false);
-  const [coinFlipChoice, setCoinFlipChoice] = useState(null); // 'X' or 'O'
-  const [coinFlipResult, setCoinFlipResult] = useState(null);
-  const [coinFlipping, setCoinFlipping] = useState(false);
-  
-  const [userSymbol, setUserSymbol] = useState(null); // 'X' or 'O' pour "vous"
+const defaults = { rule: 'normal', opponent: 'local', human: 'X' }
+const toss = () => Math.random() < 0.5 ? 'X' : 'O'
 
-  const [opponent, setOpponent] = useState('human'); // 'human' or 'bot'
+export default function App() {
+  const [game, setGame] = useState(() => startGame(defaults, toss()))
+  const [settings, setSettings] = useState(defaults)
+  const [selected, setSelected] = useState(null)
+  const [flat, setFlat] = useState(false)
+  const [reversed, setReversed] = useState(false)
+  const [showOpening, setShowOpening] = useState(true)
+  const playButton = useRef(null)
+  const botTurn = game.opponent === 'bot' && game.turn !== game.human && !game.result
 
-  const {
-    board,
-    currentPlayer,
-    setCurrentPlayer,
-    scores,
-    winner,
-    handleCellClick,
-    resetGame,
-    fullReset,
-    setBoard
-  } = useGameLogic(gameMode, opponent, userSymbol);
+  useEffect(() => {
+    if (!botTurn) return
+    const timer = setTimeout(() => {
+      const move = chooseBotMove(game)
+      setGame(current => current === game ? play(current, move) : current)
+    }, 350)
+    return () => clearTimeout(timer)
+  }, [game, botTurn])
 
-  const [rotation, setRotation] = useState({ x: -20, y: -20 });
+  function startRound(event) {
+    event.preventDefault()
+    const result = toss()
+    const human = settings.opponent === 'bot' && settings.human === 'random' ? toss() : settings.human
+    const sameSeries = game.rule === settings.rule && game.opponent === settings.opponent
+      && (settings.opponent === 'local' || game.human === human)
+    setGame(startGame({ ...settings, human }, result, sameSeries ? game.scores : undefined, game.round + 1))
+    setSelected(null)
+    setShowOpening(true)
+  }
 
-  const handleModeSelect = (mode, opponentType, userColorChoice) => {
-    setGameMode(mode);
-    setOpponent(opponentType || 'human');
-    setShowModeSelection(false);
-    setShowCoinFlip(true);
+  function confirm() {
+    if (selected === null || botTurn || game.result) return
+    setGame(current => current === game ? play(current, selected) : current)
+    setSelected(null)
+    setShowOpening(false)
+  }
 
-    // If user chose a fixed color, assign it now. If random, pick randomly.
-    if (userColorChoice === 'random') {
-      const rand = Math.random() < 0.5 ? 'X' : 'O';
-      setUserSymbol(rand);
-      // do not prefill coinFlipChoice so modal shows and user can confirm/start
-    } else if (userColorChoice === 'X' || userColorChoice === 'O') {
-      setUserSymbol(userColorChoice);
-      // do not set coinFlipChoice here to avoid entering the result screen prematurely
-    } else {
-      // no choice -> let coin flip modal ask
-      setCoinFlipChoice(null);
-    }
-  };
+  function select(index) {
+    if (index === selected) confirm()
+    else setSelected(index)
+  }
 
-  const handleCoinFlipChoice = (choice) => {
-    performCoinFlip(choice);
-  };
+  function update(event) {
+    setSettings(current => ({ ...current, [event.target.name]: event.target.value }))
+  }
 
-  const performCoinFlip = (choice) => {
-    // choice: the symbol the player is considered to have called (X or O)
-    setCoinFlipChoice(choice);
-    if (!userSymbol) setUserSymbol(choice);
-    setCoinFlipping(true);
-
-    setTimeout(() => {
-      const result = Math.random() < 0.5 ? 'X' : 'O';
-      setCoinFlipResult(result);
-      setCoinFlipping(false);
-
-      setTimeout(() => {
-        // Place color in center based on mode and result
-        const other = (s) => s === 'X' ? 'O' : 'X';
-        const userIsWinner = result === choice;
-
-        let centerSymbol;
-        if (gameMode === 'misere') {
-          centerSymbol = userIsWinner ? other(choice) : choice;
-        } else {
-          centerSymbol = userIsWinner ? choice : other(choice);
-        }
-
-        const newBoard = board.map(plane => plane.map(row => [...row]));
-        newBoard[1][1][1] = centerSymbol;
-        setBoard(newBoard);
-
-        // Determine starting player:
-        // - By default the non-winner starts (other of tossWinner).
-        // - Exception (MISERE): if the toss winner causes the opponent to have the center,
-        //   then the toss winner should start.
-        const tossWinner = result;
-        let startingPlayer = other(tossWinner);
-        if (gameMode === 'misere') {
-          // if centerSymbol is given to the opponent of tossWinner, then tossWinner starts
-          if (centerSymbol !== tossWinner) {
-            startingPlayer = tossWinner;
-          }
-        }
-        setCurrentPlayer(startingPlayer);
-
-        setShowCoinFlip(false);
-      }, 2000);
-    }, 1500);
-  };
-
-  const handleRotation = (direction) => {
-    setRotation(prev => {
-      const step = 15;
-      let newRotation = { ...prev };
-
-      switch (direction) {
-        case 'left': newRotation.y = prev.y - step; break;
-        case 'right': newRotation.y = prev.y + step; break;
-        case 'up': newRotation.x = prev.x - step; break;
-        case 'down': newRotation.x = prev.x + step; break;
-        case 'cw':
-          newRotation.x = prev.x + 5;
-          newRotation.y = prev.y + step;
-          break;
-        case 'ccw':
-          newRotation.x = prev.x - 5;
-          newRotation.y = prev.y - step;
-          break;
-      }
-
-      // Pas de contrainte - rotation libre à 360°
-      return newRotation;
-    });
-  };
-
-  
-
-  const handleNewGame = () => {
-    resetGame();
-    setShowModeSelection(true);
-    setCoinFlipResult(null);
-    setCoinFlipChoice(null);
-    setUserSymbol(null);
-  };
-
-  const handleFullReset = () => {
-    fullReset(); // Réinitialise le plateau et les scores
-    setGameMode(null); // Réinitialise le mode de jeu
-    setShowModeSelection(true); // Affiche la sélection de mode
-    setShowCoinFlip(false); // Cache le coin flip
-    setCoinFlipResult(null); // Réinitialise le résultat du coin flip
-    setCoinFlipChoice(null); // Réinitialise le choix du coin flip
-    setCoinFlipping(false); // Arrête l'animation du coin flip
-    setRotation({ x: -20, y: -20 }); // Réinitialise la rotation du cube
-    setUserSymbol(null);
-  };
+  const player = symbol => game.opponent === 'local' ? `Joueur ${symbol}`
+    : (symbol === game.human ? `Vous (${symbol})` : `Ordinateur (${symbol})`)
+  const status = game.result === 'draw' ? 'Match nul'
+    : game.result ? `Victoire · ${player(game.result)}`
+      : botTurn ? `L’ordinateur joue (${game.turn})` : `Au tour de ${player(game.turn)}`
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      color: '#ffffff',
-      position: 'relative',
-      overflowX: 'hidden'
-    }}>
-      {/* Skip to main content link for accessibility */}
-      <a
-        href="#main-content"
-        style={{
-          position: 'absolute',
-          left: '-9999px',
-          zIndex: 9999,
-          padding: '1em',
-          background: '#00e5ff',
-          color: '#000',
-          textDecoration: 'none',
-          fontWeight: 'bold'
-        }}
-        onFocus={(e) => e.target.style.left = '0'}
-        onBlur={(e) => e.target.style.left = '-9999px'}
-      >
-        Aller au contenu principal
-      </a>
-
-      {/* Mode Selection Screen */}
-      {showModeSelection && (
-        <ModeSelectionModal onModeSelect={handleModeSelect} />
-      )}
-
-      {/* Coin Flip Screen */}
-      {showCoinFlip && (
-        <CoinFlipModal
-          gameMode={gameMode}
-          coinFlipChoice={coinFlipChoice}
-          coinFlipping={coinFlipping}
-          coinFlipResult={coinFlipResult}
-          userSymbol={userSymbol}
-          onCoinFlipChoice={handleCoinFlipChoice}
-        />
-      )}
-
-      {/* Victory Screen */}
-      <VictoryModal winner={winner} onNewGame={handleNewGame} />
-
-      <header role="banner" style={{
-        textAlign: 'center',
-        padding: 'clamp(15px, 3vw, 20px)',
-        borderBottom: '1px solid #00e5ff',
-        marginBottom: 'clamp(20px, 4vw, 30px)'
-      }}>
-        <h1 style={{
-          fontSize: 'clamp(1.5rem, 5vw, 2.5rem)',
-          color: '#00e5ff',
-          textTransform: 'uppercase',
-          letterSpacing: 'clamp(3px, 1.5vw, 8px)',
-          fontWeight: '400',
-          margin: 0
-        }}>MORPION 3D</h1>
-        <p
-          aria-live="polite"
-          aria-atomic="true"
-          style={{
-            fontSize: 'clamp(0.7rem, 2vw, 0.9rem)',
-            color: '#6b7280',
-            marginTop: '8px',
-            letterSpacing: 'clamp(1px, 0.5vw, 3px)'
-          }}
-        >
-          {gameMode === 'misere' ? 'MODE MISERE' : gameMode === 'normal' ? 'MODE NORMAL' : ''}
-        </p>
+    <>
+      <a className="skip" href="#jeu">Aller au plateau</a>
+      <header className="masthead">
+        <div className="shell">
+          <div className="title"><span className="logo" aria-hidden="true">✣</span><h1>Morpion<span>3D</span></h1></div>
+          <p>Trois étages. À vous de trouver l’alignement.</p>
+        </div>
       </header>
-
-      <main id="main-content" role="main" style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        justifyContent: 'center',
-        alignItems: 'flex-start',
-        gap: '40px',
-        padding: '20px',
-        maxWidth: '1400px',
-        margin: '0 auto',
-        paddingBottom: '40px'
-      }}>
-        <section
-          aria-label="Zone de jeu principale"
-          style={{
-            flex: '1 1 500px',
-            maxWidth: '600px',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center'
-          }}
-        >
-          <CubeScene
-            board={board}
-            onCellClick={handleCellClick}
-            rotation={rotation}
-            setRotation={setRotation}
-          />
-
-            <div
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-            style={{
-              fontSize: 'clamp(0.9rem, 3vw, 1.3rem)',
-              textAlign: 'center',
-              padding: 'clamp(15px, 3vw, 20px)',
-              marginTop: 'clamp(20px, 4vw, 30px)',
-              border: '1px solid #00e5ff',
-              width: '100%',
-              maxWidth: '500px',
-              letterSpacing: 'clamp(1px, 0.5vw, 2px)',
-              textTransform: 'uppercase'
-            }}
-          >
-            {winner ? (
-              winner === 'Draw' ? (
-                <span style={{ color: '#6b7280' }}>MATCH NUL</span>
-              ) : (
-                <span>
-                  VICTOIRE: <span style={{ color: winner === 'X' ? '#ff0040' : '#00e5ff' }}>
-                    {winner === 'X' ? 'ROUGE' : 'BLEU'}
-                  </span>
-                </span>
-              )
-            ) : (
-                <div>
-                  <div style={{ marginBottom: '6px' }}>
-                    TOUR: <span style={{ color: currentPlayer === 'X' ? '#ff0040' : '#00e5ff' }}>
-                      {currentPlayer === 'X' ? 'ROUGE' : 'BLEU'}
-                    </span>
-                  </div>
-                  <div style={{ fontSize: '0.85em', color: '#6b7280' }}>
-                    VOUS: <span style={{ color: userSymbol === 'X' ? '#ff0040' : '#00e5ff' }}>
-                      {userSymbol === 'X' ? 'ROUGE' : userSymbol === 'O' ? 'BLEU' : '—'}
-                    </span>
-                  </div>
-                </div>
-            )}
+      <main className="shell layout" id="jeu" tabIndex={-1}>
+        <section className="panel board-panel" aria-labelledby="board-title">
+          <div className="board-head">
+            <div><h2 id="board-title">Plateau de jeu</h2><p className="mono">3 × 3 × 3 <span aria-hidden="true">/</span> {game.moves} sur 27 cases</p></div>
+            <div className="views" role="group" aria-label="Vue du plateau">
+              <button type="button" aria-pressed={!flat} onClick={() => setFlat(false)}>Volume</button>
+              <button type="button" aria-pressed={flat} onClick={() => setFlat(true)}>À plat</button>
+            </div>
           </div>
+          <div className="turn" role="status" aria-atomic="true">
+            <strong>{status}</strong>
+            {game.lines.length > 0 && <p>{game.rule === 'misere' ? `${player(game.turn)} a formé` : 'Coup final avec'} {game.lines.length} {game.lines.length === 1 ? 'alignement' : 'alignements'}.</p>}
+            {game.last !== null && <p>Dernier coup · {game.board[game.last]}, {positionName(game.last)}.</p>}
+            {showOpening && <p>Tirage · {game.toss} remporte le tirage. {game.center} occupe le centre, {other(game.center)} joue en premier.</p>}
+          </div>
+          <Board game={game} flat={flat} reversed={reversed} locked={botTurn || Boolean(game.result)}
+            selected={selected} onSelect={select} onCancel={() => setSelected(null)} />
+          <div className="board-actions">
+            <button type="button" className="secondary" aria-pressed={reversed} disabled={flat} onClick={() => setReversed(value => !value)}>Pivoter la vue</button>
+            <button type="button" className="primary" ref={playButton} aria-disabled={selected === null} onClick={confirm}>Valider le coup</button>
+            {selected !== null && <button type="button" className="secondary" onClick={() => {
+              setSelected(null)
+              playButton.current?.focus()
+            }}>Annuler</button>}
+          </div>
+          <p className="board-note" role="status">{selected !== null
+            ? `Case choisie · ${positionName(selected)}.`
+            : 'Sélectionnez une case, puis validez. Une seconde activation de la case valide aussi.'}</p>
+          <details className="keys"><summary>Jouer au clavier</summary>
+            <p>Tab rejoint le plateau. Les flèches changent de case. Page précédente monte d’un niveau et Page suivante descend. Entrée ou Espace sélectionne puis valide. Échap annule la sélection.</p>
+          </details>
         </section>
 
-        <aside aria-label="Panneau de contrôle">
-          <Controls
-            currentPlayer={currentPlayer}
-            scores={scores}
-            winner={winner}
-            gameMode={gameMode}
-            onNewGame={handleNewGame}
-            onReset={handleFullReset}
-            onRotate={handleRotation}
-          />
+        <aside className="side" aria-label="Partie et réglages">
+          <section className="panel match" aria-labelledby="match-title">
+            <div className="eyeline"><h2 id="match-title">Scores</h2><span className="mono">{game.rule === 'misere' ? 'Misère' : 'Classique'}</span></div>
+            <dl className="scoreboard">
+              {['X', 'O'].map(symbol => <div key={symbol} className={`mark-${symbol}`}>
+                <dt>{player(symbol)}</dt><dd>{game.scores[symbol]}</dd>
+              </div>)}
+              <div><dt>Nuls</dt><dd>{game.scores.draw}</dd></div>
+            </dl>
+            <button type="button" className="text-button" onClick={() => setGame(current => ({
+              ...current, scores: { X: 0, O: 0, draw: 0 }
+            }))}>Remettre les scores à zéro</button>
+          </section>
+
+          <form className="panel setup" onSubmit={startRound} aria-labelledby="setup-title">
+            <h2 id="setup-title">Nouvelle manche</h2>
+            <div className="field"><label htmlFor="opponent">Adversaire</label>
+              <select id="opponent" name="opponent" value={settings.opponent} onChange={update}>
+                <option value="local">Deux joueurs en local</option><option value="bot">Ordinateur</option>
+              </select>
+            </div>
+            <div className="field"><label htmlFor="rule">Règle</label>
+              <select id="rule" name="rule" value={settings.rule} onChange={update}>
+                <option value="normal">Classique</option><option value="misere">Misère</option>
+              </select>
+            </div>
+            {settings.opponent === 'bot' && <div className="field"><label htmlFor="human">Votre symbole</label>
+              <select id="human" name="human" value={settings.human} onChange={update}>
+                <option>X</option><option>O</option><option value="random">Au hasard</option>
+              </select>
+            </div>}
+            <p>{settings.rule === 'misere'
+              ? 'Le premier à aligner trois de ses pions perd. Le centre revient à l’adversaire du gagnant du tirage.'
+              : 'Alignez trois pions pour gagner, sur un étage ou à travers le cube. Le gagnant du tirage prend le centre.'}</p>
+            <button className="primary" type="submit">Lancer une manche</button>
+          </form>
         </aside>
       </main>
-    </div>
-  );
+      <footer className="shell">Inspiré de la <a href="https://www.youtube.com/watch?v=mobgug1O-SU">vidéo de Hydrios sur le morpion</a>.</footer>
+    </>
+  )
 }
-
-export default App;
