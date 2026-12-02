@@ -11,7 +11,7 @@ Un morpion sur un cube de **27 cases** réparties sur trois niveaux. Jouez à de
 - En début de manche, le tirage attribue le centre au gagnant en Classique et à son adversaire en Misère. Le symbole qui n’occupe pas le centre joue en premier.
 - Sélectionnez une case libre, puis choisissez **Valider le coup** ou activez de nouveau la même case.
 
-Le **Cube 3D** montre les pions translucides sous quatre angles. Choisissez un niveau pour jouer. La vue **Étages** permet de jouer directement sur les trois niveaux séparés. Un alignement final reste visible sur le plateau à la fin de la manche.
+Faites glisser le **Cube 3D** à la souris ou au doigt pour le tourner, ou utilisez **Pivoter la vue**. Choisissez un niveau, puis cliquez ou touchez la face d’une case pour la sélectionner. La vue **Étages** permet de jouer directement sur les trois niveaux séparés. Un alignement final reste visible sur le plateau à la fin de la manche.
 
 ## Jouer au clavier
 

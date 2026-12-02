@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { SIZE, coordinates, indexOf, positionName } from './game.js'
 
 import Cube from './Cube.jsx'
-import { CUBE_WIDTH, CUBE_HEIGHT, cellCenter, cubeProjector } from './cubeProjection.js'
+import { CUBE_WIDTH, CUBE_HEIGHT, cellOrigin, cubeProjector } from './cubeProjection.js'
 
 const navigation = {
   ArrowLeft: [0, 0, -1], ArrowRight: [0, 0, 1],
@@ -20,13 +20,13 @@ function project(index, reversed) {
     : [75 + x + .23 * y, base + .25 * x]
 }
 
-export default function Board({ game, cube, angle, locked, selected, onSelect, onCancel }) {
+export default function Board({ game, cube, camera, onCameraChange, reversed, locked, selected, onSelect, onCancel }) {
   const cells = useRef([])
   const [tabCell, setTabCell] = useState(18)
   const pendingFocus = useRef(null)
   const [activeLevel, activeRow, activeColumn] = coordinates(tabCell)
-  const projection = cubeProjector(angle)
-  const reversed = angle % 2 !== 0
+  const [focused, setFocused] = useState(null)
+  const projection = cubeProjector(camera)
   const aligned = new Set(game.lines.flat())
 
   useLayoutEffect(() => {
@@ -75,7 +75,12 @@ export default function Board({ game, cube, angle, locked, selected, onSelect, o
         </button>)}
       </div>
       <div className={`stage ${cube ? 'stage-cube' : 'stage-volume'}${reversed ? ' stage-reversed' : ''}`}>
-        {cube && <Cube game={game} project={projection} angle={angle} level={activeLevel} aligned={aligned} selected={selected} />}
+        {cube && <Cube game={game} project={projection} camera={camera} onCameraChange={onCameraChange}
+          level={activeLevel} aligned={aligned} selected={selected} focused={focused} locked={locked}
+          onSelect={index => {
+            focusCell(index)
+            onSelect(index)
+          }} />}
         {!cube && <svg className="guides" aria-hidden="true" viewBox="0 0 360 458" preserveAspectRatio="none">
           <path d="M75 55v254 M267 103v254 M119 174v254 M311 222v254" />
         </svg>}
@@ -91,7 +96,7 @@ export default function Board({ game, cube, angle, locked, selected, onSelect, o
                 const index = level * 9 + offset
                 const mark = game.board[index]
                 const inLine = aligned.has(index)
-                const point = cube ? projection(cellCenter(index)) : null
+                const point = cube ? projection(cellOrigin(index).map((value, axis) => value + (axis === 1 ? 1 : .5))) : null
                 return (
                   <button
                     key={index}
@@ -103,7 +108,11 @@ export default function Board({ game, cube, angle, locked, selected, onSelect, o
                     aria-pressed={selected === index}
                     aria-disabled={Boolean(mark) || locked}
                     tabIndex={index === tabCell ? 0 : -1}
-                    onFocus={() => setTabCell(index)}
+                    onFocus={event => {
+                      setTabCell(index)
+                      setFocused(event.currentTarget.matches(':focus-visible') ? index : null)
+                    }}
+                    onBlur={() => setFocused(null)}
                     onKeyDown={event => moveFocus(event, index)}
                     onClick={() => { if (!mark && !locked) onSelect(index) }}
                   >

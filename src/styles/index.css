@@ -128,7 +128,6 @@ footer { padding-bottom: 1.5rem; color: var(--muted); font-size: .9rem; }
   stroke: #fff3b4;
   stroke-width: 2.5;
   stroke-dasharray: none;
-  filter: drop-shadow(0 1px 1px #171a1c);
 }
 @media (forced-colors: active) {
   .stage-volume .tile:focus-visible { outline: 3px solid Highlight; box-shadow: none; }
@@ -166,7 +165,6 @@ footer { padding-bottom: 1.5rem; color: var(--muted); font-size: .9rem; }
 .cube-floor { stroke: #728c9d; stroke-width: .8; opacity: .20; }
 .cube-wire { stroke: #bad1dc; stroke-width: .9; stroke-opacity: .43; }
 .cube-wire .cube-edge { stroke-width: 1.6; stroke-opacity: .85; }
-.cube-plane { fill: #69d7f0; fill-opacity: .07; stroke: #a3edff; stroke-dasharray: 4 5; stroke-opacity: .6; }
 .cube-piece-X { --voxel-light: #ff8bb5; --voxel-core: #eb3880; --voxel-dark: #9e235f; }
 .cube-piece-O { --voxel-light: #63f4ff; --voxel-core: #16b9ee; --voxel-dark: #1466df; }
 .cube-face {
@@ -180,17 +178,21 @@ footer { padding-bottom: 1.5rem; color: var(--muted); font-size: .9rem; }
 .cube-aligned .cube-face {
   stroke: #f5fcff;
   stroke-width: 2.3;
-  filter: drop-shadow(0 0 6px var(--voxel-core));
 }
-.cube-glyphs text {
-  fill: #fff;
-  stroke: #091117;
-  stroke-width: 4px;
-  paint-order: stroke;
-  text-anchor: middle;
-  dominant-baseline: central;
-  font: 800 17px system-ui, sans-serif;
+.cube-glyph {
+  fill: none;
+  stroke: #f5fcff;
+  stroke-width: .065;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
+.cube-glyph-outline { stroke: #111a22; stroke-width: .12; }
+.cube-art { cursor: grab; touch-action: none; user-select: none; }
+.cube-target { fill: transparent; stroke: transparent; stroke-width: 2.5; }
+.cube-target-free { cursor: pointer; }
+.cube-art:not(.cube-dragging) .cube-target-free:hover,
+.cube-target-focus { fill: #ffdf9724; stroke: #ffdf97; }
+.cube-dragging, .cube-dragging .cube-target-free { cursor: grabbing; }
 .stage-cube .layer {
   position: absolute;
   inset: 0;
@@ -202,30 +204,14 @@ footer { padding-bottom: 1.5rem; color: var(--muted); font-size: .9rem; }
 .stage-cube .tiles { display: contents; }
 .stage-cube .tile {
   position: absolute;
-  transform: translate(-50%, -50%);
-  pointer-events: auto;
-  width: clamp(24px, 6vw, 36px);
-  color: #effaff;
-  border: 1px solid #7d969f;
-  border-radius: 50%;
-  background: #10232c;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
 }
-.stage-cube .tile[aria-disabled=true] { border-color: #7d969f99; }
-.stage-cube .tile.mark-X { background: #551632; border-color: #ffadd1; }
-.stage-cube .tile.mark-O { background: #083d66; border-color: #86efff; }
-.stage-cube .tile .symbol { font-size: clamp(.85rem, 3vw, 1.25rem); }
-.stage-cube .tile .dot { background: #acbfca; }
-.stage-cube .tile .last-mark { width: .3rem; height: .3rem; inset: auto 4px 4px auto; }
-.stage-cube .tile:hover:not([aria-disabled=true]),
-.stage-cube .tile[aria-pressed=true] {
-  background: #5a421a;
-  border-color: #ffdf97;
-  box-shadow: inset 0 0 0 2px #ffdf97;
-}
-.stage-cube .tile:focus-visible { outline: 3px solid #ffdf97; outline-offset: 3px; z-index: 1; }
-.stage-cube .tile.aligned { border: 3px double #fff4bc; }
-.cube-finish { stroke: #effcff; stroke-width: 3; fill: none; stroke-linecap: round; filter: drop-shadow(0 0 6px #74edff); }
-.cube-finish-misere { stroke: #ffd594; filter: drop-shadow(0 0 6px #f4a458); }
+.cube-finish { stroke: #effcff; stroke-width: 3; fill: none; stroke-linecap: round; }
+.cube-finish-misere { stroke: #ffd594; }
 .cube-impact { fill: none; stroke: var(--voxel-light); stroke-width: 2.5; opacity: 0; }
 .turn-finished { background: #e2eee1; }
 @media (prefers-reduced-motion: no-preference) {
@@ -252,13 +238,13 @@ footer { padding-bottom: 1.5rem; color: var(--muted); font-size: .9rem; }
   to { opacity: 1; transform: scaleY(1.25); }
 }
 @media (forced-colors: active) {
-  .cube-wire, .cube-floor, .cube-plane, .cube-face { stroke: GrayText; }
-  .cube-plane { fill: none; stroke: Highlight; }
+  .cube-wire, .cube-floor, .cube-face { stroke: GrayText; }
   .cube-face { fill: Canvas; }
-  .cube-glyphs text { fill: CanvasText; stroke: Canvas; }
+  .cube-glyph { stroke: CanvasText; }
+  .cube-glyph-outline { stroke: Canvas; }
   .cube-finish { stroke: Highlight; }
   .cube-levels .secondary[aria-pressed=true], .stage-cube .tile.aligned { border: 3px double Highlight; }
-  .stage-cube .tile:focus-visible { outline-color: Highlight; }
+  .cube-target-focus { stroke: Highlight; }
 }
 .cube-preview .cube-face {
   stroke: #ffe198;
@@ -286,12 +272,11 @@ body {
 .masthead {
   background: linear-gradient(105deg, #111b29, #0b1522 55%, #13333e);
   border-bottom: 2px solid #6be4ff;
-  box-shadow: 0 0 24px #3cd5ff40;
 }
-.logo { border-color: #83e9ff; color: #83e9ff; box-shadow: inset 0 0 14px #59dcff29; }
+.logo { border-color: #83e9ff; color: #83e9ff; }
 h1, h2 { font-family: var(--mono); letter-spacing: -.055em; }
 h1 { font-weight: 800; }
-h1 span { color: #83e9ff; text-shadow: 0 0 20px #53d9ff69; }
+h1 span { color: #83e9ff; }
 .masthead p, .turn p, .setup p { color: var(--muted); }
 .panel { box-shadow: 0 8px 26px #0005; }
 .board-head, .eyeline { border-color: var(--line); }

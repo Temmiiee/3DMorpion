@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Board from './Board.jsx'
-import { ANGLES } from './cubeProjection.js'
+import { INITIAL_CAMERA } from './cubeProjection.js'
 import { chooseBotMove, other, play, positionName, startGame } from './game.js'
 
 const defaults = { rule: 'normal', opponent: 'local', human: 'X', difficulty: 'tactical' }
@@ -12,7 +12,8 @@ export default function App() {
   const [settings, setSettings] = useState(defaults)
   const [selected, setSelected] = useState(null)
   const [cube, setCube] = useState(true)
-  const [angle, setAngle] = useState(0)
+  const [camera, setCamera] = useState(INITIAL_CAMERA)
+  const [reversed, setReversed] = useState(false)
   const [showOpening, setShowOpening] = useState(true)
   const playButton = useRef(null)
   const botTurn = game.opponent === 'bot' && game.turn !== game.human && !game.result
@@ -83,10 +84,13 @@ export default function App() {
             {game.last !== null && <p>Dernier coup · {game.board[game.last]}, {positionName(game.last)}.</p>}
             {showOpening && <p>Tirage · {game.toss} remporte le tirage. {game.center} occupe le centre, {other(game.center)} joue en premier.</p>}
           </div>
-          <Board game={game} cube={cube} angle={angle} locked={botTurn || Boolean(game.result)}
+          <Board game={game} cube={cube} camera={camera} onCameraChange={setCamera} reversed={reversed} locked={botTurn || Boolean(game.result)}
             selected={selected} onSelect={select} onCancel={() => setSelected(null)} />
           <div className="board-actions">
-            <button type="button" className="secondary" aria-label={`Pivoter la vue (angle ${cube ? angle + 1 : angle % 2 + 1} sur ${cube ? ANGLES : 2})`} onClick={() => setAngle(value => (value + 1) % (cube ? ANGLES : 2))}>Pivoter la vue</button>
+            <button type="button" className="secondary" onClick={() => {
+              if (cube) setCamera(current => ({ ...current, yaw: current.yaw + Math.PI / 2 }))
+              else setReversed(value => !value)
+            }}>Pivoter la vue</button>
             <button type="button" className="primary" ref={playButton} aria-disabled={selected === null} onClick={confirm}>Valider le coup</button>
             {selected !== null && <button type="button" className="secondary" onClick={() => {
               setSelected(null)
@@ -95,7 +99,7 @@ export default function App() {
           </div>
           <p className="board-note" role="status">{selected !== null
             ? `Case choisie · ${positionName(selected)}.`
-            : cube ? 'Choisissez un niveau, puis sélectionnez et validez une case.' : 'Sélectionnez une case, puis validez. Une seconde activation de la case valide aussi.'}</p>
+            : cube ? 'Faites glisser le cube pour le tourner. Choisissez un niveau, cliquez sur une face et validez.' : 'Sélectionnez une case, puis validez. Une seconde activation de la case valide aussi.'}</p>
           <details className="keys"><summary>Jouer au clavier</summary>
             <p>Tab rejoint le plateau. Les flèches changent de case. Pour changer de niveau, utilisez les boutons Niveau 1 à 3, Maj + ↑ / ↓ ou Page précédente / suivante. Entrée ou Espace sélectionne puis valide. Échap annule la sélection.</p>
           </details>

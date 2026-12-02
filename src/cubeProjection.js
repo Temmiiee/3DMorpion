@@ -2,11 +2,9 @@ import { SIZE, coordinates } from './game.js'
 
 export const CUBE_WIDTH = 540
 export const CUBE_HEIGHT = 460
-export const ANGLES = 4
+export const INITIAL_CAMERA = { yaw: .62, pitch: .57 }
 
-export function cubeProjector(angle) {
-  const yaw = 0.62 + angle * Math.PI / 2
-  const pitch = 0.51
+export function cubeProjector({ yaw, pitch }) {
   const sinYaw = Math.sin(yaw)
   const cosYaw = Math.cos(yaw)
   const sinPitch = Math.sin(pitch)
@@ -29,9 +27,13 @@ export function cubeProjector(angle) {
   }
 }
 
-export function cellCenter(index) {
+export function cellOrigin(index) {
   const [level, row, column] = coordinates(index)
-  return [column + .5, level + .5, row + .5]
+  return [column, level, row]
+}
+
+export function cellCenter(index) {
+  return cellOrigin(index).map(value => value + .5)
 }
 
 export function pointsString(points) {
