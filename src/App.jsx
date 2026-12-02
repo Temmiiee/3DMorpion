@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Board from './Board.jsx'
+import { ANGLES } from './cubeProjection.js'
 import { chooseBotMove, other, play, positionName, startGame } from './game.js'
 
 const defaults = { rule: 'normal', opponent: 'local', human: 'X' }
@@ -9,8 +10,8 @@ export default function App() {
   const [game, setGame] = useState(() => startGame(defaults, toss()))
   const [settings, setSettings] = useState(defaults)
   const [selected, setSelected] = useState(null)
-  const [flat, setFlat] = useState(false)
-  const [reversed, setReversed] = useState(false)
+  const [cube, setCube] = useState(true)
+  const [angle, setAngle] = useState(0)
   const [showOpening, setShowOpening] = useState(true)
   const playButton = useRef(null)
   const botTurn = game.opponent === 'bot' && game.turn !== game.human && !game.result
@@ -71,20 +72,20 @@ export default function App() {
           <div className="board-head">
             <div><h2 id="board-title">Plateau de jeu</h2><p className="mono">3 × 3 × 3 <span aria-hidden="true">/</span> {game.moves} sur 27 cases</p></div>
             <div className="views" role="group" aria-label="Vue du plateau">
-              <button type="button" aria-pressed={!flat} onClick={() => setFlat(false)}>Volume</button>
-              <button type="button" aria-pressed={flat} onClick={() => setFlat(true)}>À plat</button>
+              <button type="button" aria-pressed={cube} onClick={() => setCube(true)}>Cube 3D</button>
+              <button type="button" aria-pressed={!cube} onClick={() => setCube(false)}>Étages</button>
             </div>
           </div>
-          <div className="turn" role="status" aria-atomic="true">
+          <div className={`turn${game.result ? ' turn-finished' : ''}`} role="status" aria-atomic="true">
             <strong>{status}</strong>
             {game.lines.length > 0 && <p>{game.rule === 'misere' ? `${player(game.turn)} a formé` : 'Coup final avec'} {game.lines.length} {game.lines.length === 1 ? 'alignement' : 'alignements'}.</p>}
             {game.last !== null && <p>Dernier coup · {game.board[game.last]}, {positionName(game.last)}.</p>}
             {showOpening && <p>Tirage · {game.toss} remporte le tirage. {game.center} occupe le centre, {other(game.center)} joue en premier.</p>}
           </div>
-          <Board game={game} flat={flat} reversed={reversed} locked={botTurn || Boolean(game.result)}
+          <Board game={game} cube={cube} angle={angle} locked={botTurn || Boolean(game.result)}
             selected={selected} onSelect={select} onCancel={() => setSelected(null)} />
           <div className="board-actions">
-            <button type="button" className="secondary" aria-pressed={reversed} disabled={flat} onClick={() => setReversed(value => !value)}>Pivoter la vue</button>
+            <button type="button" className="secondary" aria-label={`Pivoter la vue (angle ${cube ? angle + 1 : angle % 2 + 1} sur ${cube ? ANGLES : 2})`} onClick={() => setAngle(value => (value + 1) % (cube ? ANGLES : 2))}>Pivoter la vue</button>
             <button type="button" className="primary" ref={playButton} aria-disabled={selected === null} onClick={confirm}>Valider le coup</button>
             {selected !== null && <button type="button" className="secondary" onClick={() => {
               setSelected(null)
@@ -93,7 +94,7 @@ export default function App() {
           </div>
           <p className="board-note" role="status">{selected !== null
             ? `Case choisie · ${positionName(selected)}.`
-            : 'Sélectionnez une case, puis validez. Une seconde activation de la case valide aussi.'}</p>
+            : cube ? 'Choisissez un niveau, puis sélectionnez et validez une case.' : 'Sélectionnez une case, puis validez. Une seconde activation de la case valide aussi.'}</p>
           <details className="keys"><summary>Jouer au clavier</summary>
             <p>Tab rejoint le plateau. Les flèches changent de case. Page précédente monte d’un niveau et Page suivante descend. Entrée ou Espace sélectionne puis valide. Échap annule la sélection.</p>
           </details>

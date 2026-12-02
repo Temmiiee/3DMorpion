@@ -58,8 +58,6 @@ h2 { font-family: Georgia, serif; font-size: 1.45rem; font-weight: normal; }
 .stage-volume .symbol { font-size: 2.45rem; transform: scaleY(1.25); }
 .dot { height: 5px; width: 5px; border-radius: 50%; background: #827967; }
 .last-mark { position: absolute; inset: auto 5px 5px auto; width: .45rem; height: .45rem; background: currentColor; }
-.stage-flat { display: grid; grid-template-columns: repeat(auto-fit, 150px); justify-content: center; align-content: center; min-height: 458px; padding: 1.25rem .5rem; gap: 1rem; }
-.stage-flat .tiles { width: 150px; }
 .board-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; padding: .9rem 1rem .5rem; border-top: 1px solid var(--line); }
 .primary, .secondary { border: 1px solid #5d675b; font-weight: 650; }
 .primary[aria-disabled=true], .secondary:disabled { background: #e5dfd1; color: #54524a; }
@@ -86,7 +84,6 @@ footer { padding-bottom: 1.5rem; color: var(--muted); font-size: .9rem; }
 @media (max-width: 760px) {
   .shell { width: calc(100% - 1.5rem); }
   .layout { grid-template-columns: 1fr; }
-  .stage-flat { min-height: 0; }
 }
 @media (forced-colors: active) {
   .tile { border: 1px solid ButtonText; }
@@ -140,3 +137,132 @@ footer { padding-bottom: 1.5rem; color: var(--muted); font-size: .9rem; }
   .stage-volume .final-lines { stroke: Highlight; }
 }
 .board-panel .turn { margin: 0; border-left: 0; border-bottom: 1px solid var(--line); padding-inline: 1.2rem; }
+
+.cube-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  padding: .65rem 1rem;
+  background: #10191f;
+  border-bottom: 1px solid #40515a;
+}
+.cube-levels .secondary { color: #e8f4fa; background: #16242c; border-color: #687e89; }
+.cube-levels .secondary[aria-pressed=true] { color: #101b20; background: #94e8fa; border-color: #b6f1ff; }
+.cube-levels .secondary:focus-visible { outline-color: #ffe198; }
+.stage-cube {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, #152832, #0b1116 76%);
+}
+.cube-art {
+  display: block;
+  width: min(100%, 590px);
+  height: auto;
+  margin-inline: auto;
+  overflow: hidden;
+}
+.cube-floor, .cube-wire { fill: none; }
+.cube-floor { stroke: #728c9d; stroke-width: .8; opacity: .20; }
+.cube-wire { stroke: #bad1dc; stroke-width: .9; stroke-opacity: .43; }
+.cube-wire .cube-edge { stroke-width: 1.6; stroke-opacity: .85; }
+.cube-plane { fill: #69d7f0; fill-opacity: .07; stroke: #a3edff; stroke-dasharray: 4 5; stroke-opacity: .6; }
+.cube-piece-X { --voxel-light: #ff8bb5; --voxel-core: #eb3880; --voxel-dark: #9e235f; }
+.cube-piece-O { --voxel-light: #63f4ff; --voxel-core: #16b9ee; --voxel-dark: #1466df; }
+.cube-face {
+  stroke: var(--voxel-light);
+  stroke-width: 1.45;
+  fill: var(--voxel-core);
+  fill-opacity: .70;
+}
+.cube-face-1 { fill: var(--voxel-light); fill-opacity: .82; }
+.cube-face-0 { fill: var(--voxel-dark); }
+.cube-aligned .cube-face {
+  stroke: #f5fcff;
+  stroke-width: 2.3;
+  filter: drop-shadow(0 0 6px var(--voxel-core));
+}
+.cube-glyphs text {
+  fill: #fff;
+  stroke: #091117;
+  stroke-width: 4px;
+  paint-order: stroke;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font: 800 17px system-ui, sans-serif;
+}
+.stage-cube .layer {
+  position: absolute;
+  inset: 0;
+  width: min(100%, 590px);
+  margin-inline: auto;
+  pointer-events: none;
+}
+.stage-cube .layer-tag { display: none; }
+.stage-cube .tiles { display: contents; }
+.stage-cube .tile {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  width: clamp(24px, 6vw, 36px);
+  color: #effaff;
+  border: 1px solid #7d969f;
+  border-radius: 50%;
+  background: #10232c;
+}
+.stage-cube .tile[aria-disabled=true] { border-color: #7d969f99; }
+.stage-cube .tile.mark-X { background: #551632; border-color: #ffadd1; }
+.stage-cube .tile.mark-O { background: #083d66; border-color: #86efff; }
+.stage-cube .tile .symbol { font-size: clamp(.85rem, 3vw, 1.25rem); }
+.stage-cube .tile .dot { background: #acbfca; }
+.stage-cube .tile .last-mark { width: .3rem; height: .3rem; inset: auto 4px 4px auto; }
+.stage-cube .tile:hover:not([aria-disabled=true]),
+.stage-cube .tile[aria-pressed=true] {
+  background: #5a421a;
+  border-color: #ffdf97;
+  box-shadow: inset 0 0 0 2px #ffdf97;
+}
+.stage-cube .tile:focus-visible { outline: 3px solid #ffdf97; outline-offset: 3px; z-index: 1; }
+.stage-cube .tile.aligned { border: 3px double #fff4bc; }
+.cube-finish { stroke: #effcff; stroke-width: 3; fill: none; stroke-linecap: round; filter: drop-shadow(0 0 6px #74edff); }
+.cube-finish-misere { stroke: #ffd594; filter: drop-shadow(0 0 6px #f4a458); }
+.cube-impact { fill: none; stroke: var(--voxel-light); stroke-width: 2.5; opacity: 0; }
+.turn-finished { background: #e2eee1; }
+@media (prefers-reduced-motion: no-preference) {
+  .cube-land { transform-box: fill-box; transform-origin: center; animation: voxel-land 320ms cubic-bezier(.15,.65,.3,1); }
+  .cube-impact { transform-box: fill-box; transform-origin: center; animation: voxel-impact 510ms ease-out; }
+  .cube-finish polyline { stroke-dasharray: 1; animation: trace-line 420ms ease-out; }
+  .stage-volume .tile:has(.last-mark) .symbol { animation: level-land 290ms ease-out; }
+  .turn-finished { animation: finish-note 420ms ease-out; }
+  .stage-cube .tile, .primary, .secondary { transition: background-color 140ms, border-color 140ms; }
+}
+@keyframes voxel-land {
+  from { transform: translateY(-13px) scale(.8); opacity: .45; }
+  67% { transform: scale(1.055); }
+  to { transform: none; opacity: 1; }
+}
+@keyframes voxel-impact {
+  from { transform: scale(.65); opacity: .95; }
+  to { transform: scale(2.45); opacity: 0; }
+}
+@keyframes trace-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes level-land {
+  from { opacity: .4; transform: scale(.65, .8); }
+  70% { transform: scale(1.08, 1.34); }
+  to { opacity: 1; transform: scaleY(1.25); }
+}
+@keyframes finish-note { from { background: #ffe3a3; } to { background: #e2eee1; } }
+@media (forced-colors: active) {
+  .cube-wire, .cube-floor, .cube-plane, .cube-face { stroke: GrayText; }
+  .cube-plane { fill: none; stroke: Highlight; }
+  .cube-face { fill: Canvas; }
+  .cube-glyphs text { fill: CanvasText; stroke: Canvas; }
+  .cube-finish { stroke: Highlight; }
+  .cube-levels .secondary[aria-pressed=true], .stage-cube .tile.aligned { border: 3px double Highlight; }
+  .stage-cube .tile:focus-visible { outline-color: Highlight; }
+}
+.cube-preview .cube-face {
+  stroke: #ffe198;
+  stroke-dasharray: 4 3;
+  fill-opacity: .22;
+}

@@ -1,5 +1,8 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { SIZE, coordinates, indexOf, positionName } from './game.js'
+
+import Cube from './Cube.jsx'
+import { CUBE_WIDTH, CUBE_HEIGHT, cellCenter, cubeProjector } from './cubeProjection.js'
 
 const navigation = {
   ArrowLeft: [0, 0, -1], ArrowRight: [0, 0, 1],
@@ -17,10 +20,21 @@ function project(index, reversed) {
     : [75 + x + .23 * y, base + .25 * x]
 }
 
-export default function Board({ game, flat, reversed, locked, selected, onSelect, onCancel }) {
+export default function Board({ game, cube, angle, locked, selected, onSelect, onCancel }) {
   const cells = useRef([])
   const [tabCell, setTabCell] = useState(18)
+  const pendingFocus = useRef(null)
+  const [activeLevel, activeRow, activeColumn] = coordinates(tabCell)
+  const projection = cubeProjector(angle)
+  const reversed = angle % 2 !== 0
   const aligned = new Set(game.lines.flat())
+
+  useLayoutEffect(() => {
+    if (pendingFocus.current === tabCell) {
+      pendingFocus.current = null
+      cells.current[tabCell]?.focus()
+    }
+  }, [tabCell])
 
   function moveFocus(event, index) {
     if (event.key === 'Escape' && selected !== null) {
@@ -32,48 +46,66 @@ export default function Board({ game, flat, reversed, locked, selected, onSelect
     if (!offset || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     event.preventDefault()
     const next = coordinates(index).map((value, axis) => value + offset[axis])
-    if (next.every(value => value >= 0 && value < SIZE)) cells.current[indexOf(...next)]?.focus()
+    if (!next.every(value => value >= 0 && value < SIZE)) return
+    const nextCell = indexOf(...next)
+    if (cube && next[0] !== activeLevel) {
+      pendingFocus.current = nextCell
+      setTabCell(nextCell)
+    } else {
+      cells.current[nextCell]?.focus()
+    }
   }
 
   return (
-    <div className={`stage ${flat ? 'stage-flat' : 'stage-volume'}${reversed ? ' stage-reversed' : ''}`}>
-      {!flat && <svg className="guides" aria-hidden="true" viewBox="0 0 360 458" preserveAspectRatio="none">
-        <path d="M75 55v254 M267 103v254 M119 174v254 M311 222v254" />
-      </svg>}
-      {!flat && game.lines.length > 0 && <svg className="guides final-lines" aria-hidden="true" viewBox="0 0 360 458">
-        {game.lines.map(([first, middle, last]) => <polyline key={first + '-' + last}
-          points={[first, middle, last].map(index => project(index, reversed).join(',')).join(' ')} />)}
-      </svg>}
-      {[2, 1, 0].map(level => (
-        <div className="layer" key={level} style={{ '--level': level }} role="group" aria-label={`Niveau ${level + 1}`}>
-          <span className="layer-tag" aria-hidden="true">NIVEAU {level + 1}</span>
-          <div className="tiles">
-            {Array.from({ length: SIZE ** 2 }, (_, offset) => {
-              const index = level * 9 + offset
-              const mark = game.board[index]
-              const inLine = aligned.has(index)
-              return (
-                <button
-                  key={index}
-                  ref={node => { cells.current[index] = node }}
-                  type="button"
-                  className={`tile${mark ? ` mark-${mark}` : ''}${inLine ? ' aligned' : ''}`}
-                  aria-label={`${positionName(index)}, ${mark ?? 'vide'}${inLine ? ', dans un alignement final' : ''}`}
-                  aria-pressed={selected === index}
-                  aria-disabled={Boolean(mark) || locked}
-                  tabIndex={index === tabCell ? 0 : -1}
-                  onFocus={() => setTabCell(index)}
-                  onKeyDown={event => moveFocus(event, index)}
-                  onClick={() => { if (!mark && !locked) onSelect(index) }}
-                >
-                  <span className={mark ? 'symbol' : 'dot'} aria-hidden="true">{mark}</span>
-                  {game.last === index && <span className="last-mark" aria-hidden="true" />}
-                </button>
-              )
-            })}
+    <>
+      {cube && <div className="cube-levels" role="group" aria-label="Niveau à jouer">
+        {[2, 1, 0].map(height => <button key={height} type="button" className="secondary"
+          aria-pressed={height === activeLevel} onClick={() => setTabCell(indexOf(height, activeRow, activeColumn))}>
+          Niveau {height + 1}
+        </button>)}
+      </div>}
+      <div className={`stage ${cube ? 'stage-cube' : 'stage-volume'}${reversed ? ' stage-reversed' : ''}`}>
+        {cube && <Cube game={game} project={projection} angle={angle} level={activeLevel} aligned={aligned} selected={selected} />}
+        {!cube && <svg className="guides" aria-hidden="true" viewBox="0 0 360 458" preserveAspectRatio="none">
+          <path d="M75 55v254 M267 103v254 M119 174v254 M311 222v254" />
+        </svg>}
+        {!cube && game.lines.length > 0 && <svg className="guides final-lines" aria-hidden="true" viewBox="0 0 360 458">
+          {game.lines.map(([first, middle, last]) => <polyline key={first + '-' + last}
+            points={[first, middle, last].map(index => project(index, reversed).join(',')).join(' ')} />)}
+        </svg>}
+        {[2, 1, 0].map(level => (
+          <div className="layer" key={level} style={{ '--level': level }} role="group" aria-label={`Niveau ${level + 1}`} hidden={cube && level !== activeLevel}>
+            <span className="layer-tag" aria-hidden="true">NIVEAU {level + 1}</span>
+            <div className="tiles">
+              {Array.from({ length: SIZE ** 2 }, (_, offset) => {
+                const index = level * 9 + offset
+                const mark = game.board[index]
+                const inLine = aligned.has(index)
+                const point = cube ? projection(cellCenter(index)) : null
+                return (
+                  <button
+                    key={index}
+                    ref={node => { cells.current[index] = node }}
+                    type="button"
+                    className={`tile${mark ? ` mark-${mark}` : ''}${inLine ? ' aligned' : ''}`}
+                    style={point ? { left: `${point.x / CUBE_WIDTH * 100}%`, top: `${point.y / CUBE_HEIGHT * 100}%` } : undefined}
+                    aria-label={`${positionName(index)}, ${mark ?? 'vide'}${inLine ? ', dans un alignement final' : ''}`}
+                    aria-pressed={selected === index}
+                    aria-disabled={Boolean(mark) || locked}
+                    tabIndex={index === tabCell ? 0 : -1}
+                    onFocus={() => setTabCell(index)}
+                    onKeyDown={event => moveFocus(event, index)}
+                    onClick={() => { if (!mark && !locked) onSelect(index) }}
+                  >
+                    <span className={mark ? 'symbol' : 'dot'} aria-hidden="true" key={mark ?? 'empty'}>{mark}</span>
+                    {game.last === index && <span className="last-mark" aria-hidden="true" />}
+                  </button>
+                )
+              })}
+            </div>
           </div>
-        </div>
-      ))}
-    </div>
+        ))}
+      </div>
+    </>
   )
 }
