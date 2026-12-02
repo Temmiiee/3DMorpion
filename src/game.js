@@ -60,7 +60,14 @@ export function play(game, cell) {
   }
 }
 
-export function chooseBotMove(game, random = Math.random) {
+export function chooseBotMove(game, random = Math.random, difficulty = 'tactical') {
+  if (game.result) return undefined
+  if (difficulty === 'easy') {
+    const free = game.board.flatMap((owner, index) => owner === null ? [index] : [])
+    return free[Math.floor(random() * free.length)]
+  }
+  if (difficulty === 'advanced') return chooseAdvancedMove(game, random)
+
   const candidates = []
   let best = -Infinity
   for (const [index, owner] of game.board.entries()) {
@@ -80,6 +87,66 @@ export function chooseBotMove(game, random = Math.random) {
       candidates.length = 0
     }
     if (score === best) candidates.push(index)
+  }
+  return candidates[Math.floor(random() * candidates.length)]
+}
+
+
+// Search on a private board copy. Terminal outcomes outweigh every line heuristic.
+function chooseAdvancedMove(game, random) {
+  const misere = game.rule === 'misere'
+  const board = [...game.board]
+  const candidates = []
+  let best = -Infinity
+
+  function outcome(turn, cell, depth, remaining, alpha, beta) {
+    board[cell] = turn
+    let score
+    if (linesByCell[cell].some(line => line.every(index => board[index] === turn))) {
+      score = (misere ? -1 : 1) * (1000 + depth)
+    } else if (remaining === 1) {
+      score = 0
+    } else {
+      score = -search(other(turn), depth - 1, remaining - 1, -beta, -alpha)
+    }
+    board[cell] = null
+    return score
+  }
+
+  function search(turn, depth, remaining, alpha, beta) {
+    if (depth === 0) {
+      const opponent = other(turn)
+      let score = 0
+      for (const [a, b, c] of LINES) {
+        const marks = [board[a], board[b], board[c]]
+        const own = marks.filter(mark => mark === turn).length
+        const enemy = marks.filter(mark => mark === opponent).length
+        if (!enemy) score += own ** 2
+        if (!own) score -= enemy ** 2
+      }
+      return misere ? -score : score
+    }
+
+    let bestReply = -Infinity
+    for (let cell = 0; cell < CELL_COUNT; cell++) {
+      if (board[cell] !== null) continue
+      bestReply = Math.max(bestReply, outcome(turn, cell, depth, remaining, alpha, beta))
+      alpha = Math.max(alpha, bestReply)
+      if (alpha >= beta) break
+    }
+    return bestReply
+  }
+
+  const remaining = CELL_COUNT - game.moves
+  const depth = remaining <= 8 ? Math.min(remaining, 6) : 3
+  for (let cell = 0; cell < CELL_COUNT; cell++) {
+    if (board[cell] !== null) continue
+    const score = outcome(game.turn, cell, depth, remaining, -Infinity, Infinity)
+    if (score > best) {
+      best = score
+      candidates.length = 0
+    }
+    if (score === best) candidates.push(cell)
   }
   return candidates[Math.floor(random() * candidates.length)]
 }

@@ -3,7 +3,8 @@ import Board from './Board.jsx'
 import { ANGLES } from './cubeProjection.js'
 import { chooseBotMove, other, play, positionName, startGame } from './game.js'
 
-const defaults = { rule: 'normal', opponent: 'local', human: 'X' }
+const defaults = { rule: 'normal', opponent: 'local', human: 'X', difficulty: 'tactical' }
+const difficultyNames = { easy: 'Facile', tactical: 'Intermédiaire', advanced: 'Difficile' }
 const toss = () => Math.random() < 0.5 ? 'X' : 'O'
 
 export default function App() {
@@ -19,7 +20,7 @@ export default function App() {
   useEffect(() => {
     if (!botTurn) return
     const timer = setTimeout(() => {
-      const move = chooseBotMove(game)
+      const move = chooseBotMove(game, Math.random, game.difficulty)
       setGame(current => current === game ? play(current, move) : current)
     }, 350)
     return () => clearTimeout(timer)
@@ -30,7 +31,7 @@ export default function App() {
     const result = toss()
     const human = settings.opponent === 'bot' && settings.human === 'random' ? toss() : settings.human
     const sameSeries = game.rule === settings.rule && game.opponent === settings.opponent
-      && (settings.opponent === 'local' || game.human === human)
+      && (settings.opponent === 'local' || (game.human === human && game.difficulty === settings.difficulty))
     setGame(startGame({ ...settings, human }, result, sameSeries ? game.scores : undefined, game.round + 1))
     setSelected(null)
     setShowOpening(true)
@@ -96,13 +97,13 @@ export default function App() {
             ? `Case choisie · ${positionName(selected)}.`
             : cube ? 'Choisissez un niveau, puis sélectionnez et validez une case.' : 'Sélectionnez une case, puis validez. Une seconde activation de la case valide aussi.'}</p>
           <details className="keys"><summary>Jouer au clavier</summary>
-            <p>Tab rejoint le plateau. Les flèches changent de case. Page précédente monte d’un niveau et Page suivante descend. Entrée ou Espace sélectionne puis valide. Échap annule la sélection.</p>
+            <p>Tab rejoint le plateau. Les flèches changent de case. Pour changer de niveau, utilisez les boutons Niveau 1 à 3, Maj + ↑ / ↓ ou Page précédente / suivante. Entrée ou Espace sélectionne puis valide. Échap annule la sélection.</p>
           </details>
         </section>
 
         <aside className="side" aria-label="Partie et réglages">
           <section className="panel match" aria-labelledby="match-title">
-            <div className="eyeline"><h2 id="match-title">Scores</h2><span className="mono">{game.rule === 'misere' ? 'Misère' : 'Classique'}</span></div>
+            <div className="eyeline"><h2 id="match-title">Scores</h2><span className="mono">{game.rule === 'misere' ? 'Misère' : 'Classique'}{game.opponent === 'bot' && ` · ${difficultyNames[game.difficulty]}`}</span></div>
             <dl className="scoreboard">
               {['X', 'O'].map(symbol => <div key={symbol} className={`mark-${symbol}`}>
                 <dt>{player(symbol)}</dt><dd>{game.scores[symbol]}</dd>
@@ -126,11 +127,20 @@ export default function App() {
                 <option value="normal">Classique</option><option value="misere">Misère</option>
               </select>
             </div>
-            {settings.opponent === 'bot' && <div className="field"><label htmlFor="human">Votre symbole</label>
-              <select id="human" name="human" value={settings.human} onChange={update}>
-                <option>X</option><option>O</option><option value="random">Au hasard</option>
-              </select>
-            </div>}
+            {settings.opponent === 'bot' && <>
+              <div className="field"><label htmlFor="difficulty">Difficulté</label>
+                <select id="difficulty" name="difficulty" value={settings.difficulty} onChange={update}>
+                  {Object.entries(difficultyNames).map(([value, name]) =>
+                    <option key={value} value={value}>{name}</option>
+                  )}
+                </select>
+              </div>
+              <div className="field"><label htmlFor="human">Votre symbole</label>
+                <select id="human" name="human" value={settings.human} onChange={update}>
+                  <option>X</option><option>O</option><option value="random">Au hasard</option>
+                </select>
+              </div>
+            </>}
             <p>{settings.rule === 'misere'
               ? 'Le premier à aligner trois de ses pions perd. Le centre revient à l’adversaire du gagnant du tirage.'
               : 'Alignez trois pions pour gagner, sur un étage ou à travers le cube. Le gagnant du tirage prend le centre.'}</p>

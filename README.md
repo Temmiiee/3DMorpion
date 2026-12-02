@@ -19,9 +19,13 @@ Le **Cube 3D** montre les pions translucides sous quatre angles. Choisissez un n
 | --- | --- |
 | Tab | Entrer sur le plateau ou passer à la commande suivante |
 | Flèches | Explorer les cases du niveau |
-| Page précédente / Page suivante | Monter ou descendre d’un niveau |
+| Maj + ↑ / ↓ ou Page précédente / Page suivante | Monter ou descendre d’un niveau |
 | Entrée / Espace | Sélectionner la case puis valider |
 | Échap | Annuler la sélection |
+
+Les boutons **Niveau 1** à **Niveau 3** placent aussi le focus sur l’étage choisi dans les deux vues.
+
+Contre l’ordinateur, **Facile** joue au hasard, **Intermédiaire** réagit aux menaces immédiates et **Difficile** anticipe plusieurs coups.
 
 Les cases indiquent leur niveau, leur ligne, leur colonne et leur contenu. Les tours, les derniers coups et le résultat sont annoncés aux lecteurs d’écran.
 

@@ -53,3 +53,16 @@ test('a full board with no line on the final move increments the draw count', ()
   board[0] = null
   assert.equal(play({ ...game, board, moves: 26, turn: 'O' }, 0).scores.draw, 1)
 })
+
+test('difficulty changes bot decisions and preserves the source board', () => {
+  const game = startGame(settings, 'X')
+  const board = Array(27).fill(null)
+  board[0] = board[1] = 'O'
+  const position = { ...game, board, moves: 2, turn: 'O' }
+  assert.equal(chooseBotMove(position, () => .9, 'easy'), 24)
+  assert.equal(chooseBotMove(position, () => 0, 'advanced'), 2)
+  assert.equal(chooseBotMove({ ...position, turn: 'X' }, () => 0, 'advanced'), 2)
+  assert.notEqual(chooseBotMove({ ...position, rule: 'misere' }, () => 0, 'advanced'), 2)
+  assert.equal(board[2], null)
+  assert.equal(chooseBotMove({ ...position, result: 'draw' }, () => 0, 'easy'), undefined)
+})

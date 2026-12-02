@@ -36,6 +36,15 @@ export default function Board({ game, cube, angle, locked, selected, onSelect, o
     }
   }, [tabCell])
 
+  function focusCell(index) {
+    if (cube && coordinates(index)[0] !== activeLevel) {
+      pendingFocus.current = index
+      setTabCell(index)
+    } else {
+      cells.current[index]?.focus()
+    }
+  }
+
   function moveFocus(event, index) {
     if (event.key === 'Escape' && selected !== null) {
       event.preventDefault()
@@ -43,27 +52,28 @@ export default function Board({ game, cube, angle, locked, selected, onSelect, o
       return
     }
     const offset = navigation[event.key]
-    if (!offset || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    if (!offset || event.altKey || event.ctrlKey || event.metaKey) return
+
+    const [level, row, column] = coordinates(index)
+    const direction = event.key === 'ArrowUp' ? 1 : -1
+    const vertical = event.key === 'ArrowUp' || event.key === 'ArrowDown'
+    if (event.shiftKey && !vertical) return
     event.preventDefault()
-    const next = coordinates(index).map((value, axis) => value + offset[axis])
-    if (!next.every(value => value >= 0 && value < SIZE)) return
-    const nextCell = indexOf(...next)
-    if (cube && next[0] !== activeLevel) {
-      pendingFocus.current = nextCell
-      setTabCell(nextCell)
-    } else {
-      cells.current[nextCell]?.focus()
-    }
+
+    const next = vertical && event.shiftKey
+      ? [level + direction, row, column]
+      : [level + offset[0], row + offset[1], column + offset[2]]
+    if (next.every(value => value >= 0 && value < SIZE)) focusCell(indexOf(...next))
   }
 
   return (
     <>
-      {cube && <div className="cube-levels" role="group" aria-label="Niveau à jouer">
+      <div className="cube-levels" role="group" aria-label="Niveau à jouer">
         {[2, 1, 0].map(height => <button key={height} type="button" className="secondary"
-          aria-pressed={height === activeLevel} onClick={() => setTabCell(indexOf(height, activeRow, activeColumn))}>
+          aria-pressed={height === activeLevel} onClick={() => focusCell(indexOf(height, activeRow, activeColumn))}>
           Niveau {height + 1}
         </button>)}
-      </div>}
+      </div>
       <div className={`stage ${cube ? 'stage-cube' : 'stage-volume'}${reversed ? ' stage-reversed' : ''}`}>
         {cube && <Cube game={game} project={projection} angle={angle} level={activeLevel} aligned={aligned} selected={selected} />}
         {!cube && <svg className="guides" aria-hidden="true" viewBox="0 0 360 458" preserveAspectRatio="none">
